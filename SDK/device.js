@@ -120,6 +120,14 @@ async function _computeWebglFingerprint() {
 }
 
 async function _sha256Hex(input) {
+  // Check if crypto.subtle is available (requires secure context: HTTPS or localhost)
+  if (!window.crypto || !window.crypto.subtle) {
+    throw new Error(
+      'Web Crypto API is not available. Please use HTTPS or localhost. ' +
+      'The file:// protocol is not supported for security reasons.'
+    );
+  }
+  
   const enc = new TextEncoder();
   const digest = await crypto.subtle.digest('SHA-256', enc.encode(input));
   const bytes = new Uint8Array(digest);

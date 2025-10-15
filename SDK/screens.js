@@ -252,7 +252,8 @@ function renderOtpEntryScreen({ session_id: sessionId, purpose, method, masked_d
     onSubmit && onSubmit({ code });
   });
 
-  bodyEl.append(
+  // Append form content to form element
+  formEl.append(
     createEl('div', { class: 'auth-row' }, [
       createEl('div', { class: 'auth-hint', id: 'otp-hint' }, `We sent a code to ${maskedDestination || 'your device'} via ${channel}.`)
     ]),
@@ -262,11 +263,14 @@ function renderOtpEntryScreen({ session_id: sessionId, purpose, method, masked_d
       errorEl
     ]),
     createEl('div', { class: 'auth-actions' }, [
-      createButton('Verify', { primary: true, type: 'submit', onClick: () => formEl.requestSubmit() }),
+      createButton('Verify', { primary: true, type: 'submit' }),
       resendBtn,
       cooldownEl
     ])
   );
+
+  // Append form to body
+  bodyEl.append(formEl);
 
   queueMicrotask(() => inputEl.focus());
 }

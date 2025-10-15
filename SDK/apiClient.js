@@ -40,8 +40,8 @@ export class APIClient {
   }
 
   // POST /auth/start
-  async start({ flow_type, context }) {
-    return this._post(`/v1/auth/start`, { flow_type, context });
+  async start({ context }) {
+    return this._post(`/v1/auth/start`, { context });
   }
 
   // POST /auth/method

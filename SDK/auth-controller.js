@@ -11,20 +11,20 @@ export function createAuthController(api) {
   let lastMethod = null;
 
   // Public entrypoint
-  async function begin({ flow_type, context }) {
+  async function begin({ context }) {
     show("Loading", { message: "Starting…" });
     try {
-      const startResp = await api.start({ flow_type, context });
+      const startResp = await api.start({ context });
       session_id = startResp.session_id;
       currentPurpose = startResp.purpose; // e.g. "primary_auth" | "mfa" | "device_bootstrap"
 
       // Many backends immediately require method selection after /start
       // If your /start already includes methods, you can branch here.
-      // Otherwise you’ll call selectMethod once the user chooses.
+      // Otherwise you'll call selectMethod once the user chooses.
       // For this demo we just expect the UI to call controller.chooseMethod.
       route(startResp);
     } catch (e) {
-      show("Error", { detail: errorDetail(e), retry: () => begin({ flow_type, context }) });
+      show("Error", { detail: errorDetail(e), retry: () => begin({ context }) });
     }
   }
 

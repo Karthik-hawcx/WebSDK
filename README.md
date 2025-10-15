@@ -47,7 +47,6 @@ http://localhost:8080/demo.html
     
     // Start authentication flow
     await startAuth({
-      flowType: 'login',        // or 'register'
       userid: 'user@example.com',
       rootElement: '#auth-container'
     });
@@ -84,7 +83,6 @@ const api = new APIClient({
 
 // Start auth flow
 const response = await api.start({
-  flow_type: 'login',
   context: { userid: 'user@example.com', device: {...} }
 });
 ```
@@ -100,7 +98,6 @@ const controller = createAuthController(apiClient);
 
 // Begin authentication
 await controller.begin({
-  flow_type: 'login',
   context: { userid, device }
 });
 
@@ -219,7 +216,6 @@ async function customLogin(userid) {
   const context = buildStartContext({ userid, device });
   
   const response = await controller.begin({
-    flow_type: 'login',
     context
   });
   
@@ -232,7 +228,6 @@ async function customLogin(userid) {
 ```javascript
 try {
   await startAuth({
-    flowType: 'login',
     userid: 'user@example.com'
   });
 } catch (error) {

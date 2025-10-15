@@ -59,22 +59,29 @@ export async function buildDesktopV1Device({
 }) {
   const canvasFp = canvasFingerprint || await _computeCanvasFingerprint();
   const webglFp = webglFingerprint || await _computeWebglFingerprint();
+  
+  // Get WebGL vendor and renderer info
+  const webglInfo = _getWebglInfo();
+  const finalWebglVendor = webglVendor || webglInfo.vendor;
+  const finalWebglRenderer = webglRenderer || webglInfo.renderer;
+  
   const fpString = `${platformName}:${browserName}:${webglFp}:${(languages||[]).slice().sort().join(',')}:${hardwareConcurrency}:${canvasFp}`;
   const fingerprintHash = await _sha256Hex(fpString);
 
   return {
     fp_version: "desktop_v1",
+    fingerprint_hash: fingerprintHash,
     hardware_info: {
       cpu_cores: hardwareConcurrency,
       memory: (navigator.deviceMemory || 4),
-      graphics_vendor: webglVendor || "unknown",
+      graphics_vendor: finalWebglVendor,
       touch_support: ("ontouchstart" in window) || false,
     },
     browser_signals: {
       user_agent: userAgent,
       browser_name: browserName,
       browser_version: browserVersion || userAgent,
-      browser_major_version: browserMajorVersion || browserVersion || "",
+      browser_major_version: browserMajorVersion || browserVersion || "unknown",
       vendor,
       platform,
       languages,
@@ -82,13 +89,13 @@ export async function buildDesktopV1Device({
       mime_types: mimeTypes,
       canvas_fingerprint: canvasFp,
       webgl_fingerprint: webglFp,
-      webgl_vendor: webglVendor || "",
-      webgl_renderer: webglRenderer || "",
+      webgl_vendor: finalWebglVendor,
+      webgl_renderer: finalWebglRenderer,
     },
     platform_details: {
       platform: platformName || platform,
-      platform_version: platformVersion || "",
-      architecture: architecture || "",
+      platform_version: platformVersion || "unknown",
+      architecture: architecture || "unknown",
     },
   };
 }
@@ -114,9 +121,25 @@ async function _computeWebglFingerprint() {
   const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
   if (!gl) return 'nogl';
   const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
-  const vendor = debugInfo ? gl.getParameter(debugInfo.UNMASKED_VENDOR_WEBGL) : '';
-  const renderer = debugInfo ? gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL) : '';
+  const vendor = debugInfo ? gl.getParameter(debugInfo.UNMASKED_VENDOR_WEBGL) : 'unknown';
+  const renderer = debugInfo ? gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL) : 'unknown';
   return `${vendor}|${renderer}`;
+}
+
+function _getWebglInfo() {
+  try {
+    const canvas = document.createElement('canvas');
+    const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+    if (!gl) return { vendor: 'unknown', renderer: 'unknown' };
+    const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
+    if (!debugInfo) return { vendor: 'unknown', renderer: 'unknown' };
+    return {
+      vendor: gl.getParameter(debugInfo.UNMASKED_VENDOR_WEBGL) || 'unknown',
+      renderer: gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL) || 'unknown'
+    };
+  } catch (e) {
+    return { vendor: 'unknown', renderer: 'unknown' };
+  }
 }
 
 async function _sha256Hex(input) {

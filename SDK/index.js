@@ -31,7 +31,6 @@ export {
 
 // Convenience function to start authentication flow
 export async function startAuth({ 
-  flowType = "login", 
   userid, 
   rootElement = null,
   deviceInfo = null 
@@ -54,7 +53,6 @@ export async function startAuth({
   
   // Start the auth flow
   return authController.begin({ 
-    flow_type: flowType, 
     context 
   });
 }

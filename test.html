@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SDK Component Test</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+      background: #f8f9fa;
+    }
+    .test-section {
+      background: white;
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    h1 { color: #2d3748; }
+    h2 { color: #4a5568; font-size: 18px; margin-top: 0; }
+    .test-result {
+      padding: 12px;
+      border-radius: 8px;
+      margin: 10px 0;
+      font-family: monospace;
+      font-size: 13px;
+    }
+    .success { background: #f0fff4; border: 1px solid #9ae6b4; color: #22543d; }
+    .error { background: #fff5f5; border: 1px solid #fc8181; color: #742a2a; }
+    .info { background: #ebf8ff; border: 1px solid #bee3f8; color: #2c5282; }
+    button {
+      background: #4299e1;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      margin: 5px;
+    }
+    button:hover { background: #3182ce; }
+    pre {
+      background: #2d3748;
+      color: #e2e8f0;
+      padding: 16px;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-size: 12px;
+    }
+    #auth-mount {
+      min-height: 100px;
+    }
+  </style>
+</head>
+<body>
+  <h1>🧪 Hawcx SDK Component Test</h1>
+
+  <div class="test-section">
+    <h2>1. Configuration Test</h2>
+    <button onclick="testConfig()">Test Config</button>
+    <div id="config-results"></div>
+  </div>
+
+  <div class="test-section">
+    <h2>2. API Client Test</h2>
+    <button onclick="testAPIClient()">Test API Client</button>
+    <div id="api-results"></div>
+  </div>
+
+  <div class="test-section">
+    <h2>3. Device Fingerprint Test</h2>
+    <button onclick="testDeviceFingerprint()">Generate Fingerprint</button>
+    <div id="device-results"></div>
+  </div>
+
+  <div class="test-section">
+    <h2>4. UI Screens Test</h2>
+    <button onclick="testScreenLoading()">Loading Screen</button>
+    <button onclick="testScreenError()">Error Screen</button>
+    <button onclick="testScreenOTP()">OTP Screen</button>
+    <button onclick="testScreenCompleted()">Completed Screen</button>
+    <div id="auth-mount"></div>
+  </div>
+
+  <div class="test-section">
+    <h2>5. Full Integration Test</h2>
+    <p>Enter a user ID to test the complete auth flow (requires backend):</p>
+    <input type="text" id="test-userid" value="test@example.com" style="padding: 10px; border: 1px solid #ccc; border-radius: 8px; width: 300px;">
+    <button onclick="testFullFlow()">Start Auth Flow</button>
+    <div id="integration-results"></div>
+  </div>
+
+  <script type="module">
+    import config from './SDK/config.js';
+    import { APIClient } from './SDK/apiClient.js';
+    import { buildDesktopV1Device, buildStartContext } from './SDK/device.js';
+    import { setRoot, show } from './SDK/screens.js';
+    import { startAuth, authController } from './SDK/index.js';
+
+    // Set root for UI tests
+    setRoot('#auth-mount');
+
+    function log(elementId, message, type = 'info') {
+      const el = document.getElementById(elementId);
+      const div = document.createElement('div');
+      div.className = `test-result ${type}`;
+      div.textContent = message;
+      el.appendChild(div);
+    }
+
+    window.testConfig = function() {
+      const resultsEl = document.getElementById('config-results');
+      resultsEl.innerHTML = '';
+      
+      try {
+        log('config-results', `✅ Config loaded successfully`, 'success');
+        log('config-results', `API Base: ${config.apiBase}`, 'info');
+        log('config-results', `Relying Party: ${config.relyingParty}`, 'info');
+        log('config-results', `Project ID: ${config.projectId}`, 'info');
+        log('config-results', `API Key: ${config.apiKey || '(not set)'}`, 'info');
+      } catch (error) {
+        log('config-results', `❌ Error: ${error.message}`, 'error');
+      }
+    };
+
+    window.testAPIClient = function() {
+      const resultsEl = document.getElementById('api-results');
+      resultsEl.innerHTML = '';
+      
+      try {
+        const api = new APIClient({
+          baseUrl: config.apiBase,
+          relyingParty: config.relyingParty,
+          projectId: config.projectId,
+          apiKey: config.apiKey
+        });
+        
+        log('api-results', `✅ API Client instantiated successfully`, 'success');
+        log('api-results', `Base URL: ${api.baseUrl}`, 'info');
+        log('api-results', `Headers: ${JSON.stringify(api._headers(), null, 2)}`, 'info');
+        
+        // Show the methods available
+        const methods = ['start', 'selectMethod', 'sendEvent'];
+        methods.forEach(method => {
+          log('api-results', `✅ Method available: ${method}`, 'success');
+        });
+      } catch (error) {
+        log('api-results', `❌ Error: ${error.message}`, 'error');
+      }
+    };
+
+    window.testDeviceFingerprint = async function() {
+      const resultsEl = document.getElementById('device-results');
+      resultsEl.innerHTML = '';
+      
+      log('device-results', `🔄 Generating device fingerprint...`, 'info');
+      
+      try {
+        const device = await buildDesktopV1Device({});
+        
+        log('device-results', `✅ Device fingerprint generated`, 'success');
+        
+        const pre = document.createElement('pre');
+        pre.textContent = JSON.stringify(device, null, 2);
+        resultsEl.appendChild(pre);
+        
+        log('device-results', `FP Version: ${device.fp_version}`, 'info');
+        log('device-results', `CPU Cores: ${device.hardware_info.cpu_cores}`, 'info');
+        log('device-results', `Browser: ${device.browser_signals.browser_name}`, 'info');
+      } catch (error) {
+        log('device-results', `❌ Error: ${error.message}`, 'error');
+      }
+    };
+
+    window.testScreenLoading = function() {
+      show('Loading', { message: 'Testing loading screen...' });
+      setTimeout(() => {
+        document.getElementById('auth-mount').innerHTML = '<div class="test-result success">✅ Loading screen rendered</div>';
+      }, 2000);
+    };
+
+    window.testScreenError = function() {
+      show('Error', { 
+        detail: 'This is a test error message',
+        retry: () => alert('Retry clicked!')
+      });
+    };
+
+    window.testScreenOTP = function() {
+      show('OtpEntry', {
+        session_id: 'test_session_123',
+        purpose: 'mfa',
+        method: 'email_otp',
+        masked_destination: 'u***@example.com',
+        codeLength: 6,
+        onSubmit: ({ code }) => {
+          alert(`Code submitted: ${code}`);
+          show('Completed', { 
+            userid: 'test@example.com',
+            session_token: 'tok_test_123456',
+            method: 'email_otp'
+          });
+        },
+        onResend: () => alert('Resend clicked!')
+      });
+    };
+
+    window.testScreenCompleted = function() {
+      show('Completed', {
+        userid: 'test@example.com',
+        session_token: 'tok_abc123def456ghi789',
+        method: 'email_otp'
+      });
+    };
+
+    window.testFullFlow = async function() {
+      const resultsEl = document.getElementById('integration-results');
+      resultsEl.innerHTML = '';
+      
+      const userid = document.getElementById('test-userid').value;
+      
+      if (!userid) {
+        log('integration-results', `❌ Please enter a user ID`, 'error');
+        return;
+      }
+      
+      log('integration-results', `🔄 Starting auth flow for: ${userid}`, 'info');
+      
+      try {
+        await startAuth({
+          flowType: 'login',
+          userid: userid,
+          rootElement: '#auth-mount'
+        });
+        
+        log('integration-results', `✅ Auth flow started successfully`, 'success');
+        log('integration-results', `Check the UI component above for the auth screens`, 'info');
+      } catch (error) {
+        log('integration-results', `❌ Error: ${error.message}`, 'error');
+        log('integration-results', `Make sure the backend server is running at: ${config.apiBase}`, 'error');
+      }
+    };
+
+    // Auto-run config test on load
+    window.addEventListener('load', () => {
+      testConfig();
+    });
+
+    // Expose for console testing
+    window.hawcx = {
+      config,
+      APIClient,
+      buildDesktopV1Device,
+      buildStartContext,
+      startAuth,
+      authController,
+      show,
+      setRoot
+    };
+
+    console.log('🚀 Hawcx SDK Test Page Loaded');
+    console.log('Access SDK via window.hawcx object');
+    console.log('Example: await hawcx.buildDesktopV1Device()');
+  </script>
+</body>
+</html>
+

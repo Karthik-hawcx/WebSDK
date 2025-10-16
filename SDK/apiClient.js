@@ -23,13 +23,17 @@ export class APIClient {
   }
 
   async _post(path, body) {
+    const bodyString = JSON.stringify(body || {});
+    console.log(`API POST ${path}:`, body);
+    console.log(`API POST ${path} stringified:`, bodyString);
     const res = await fetch(`${this.baseUrl}${path}`, {
       method: "POST",
       headers: this._headers(),
-      body: JSON.stringify(body || {}),
+      body: bodyString,
       credentials: "include",
     });
     const data = await res.json().catch(() => ({}));
+    console.log(`API Response ${path}:`, { status: res.status, data });
     if (!res.ok) {
       const err = new Error(data?.detail || `HTTP ${res.status}`);
       err.status = res.status;
@@ -46,7 +50,22 @@ export class APIClient {
 
   // POST /auth/method
   async selectMethod({ session_id, method, context }) {
-    return this._post(`/v1/auth/method`, { session_id, method, context: context || {} });
+    console.log('selectMethod input:', { session_id, method, context });
+    const body = { session_id, method };
+    
+    // If context has phone_number, add it at root level for SMS OTP
+    if (context?.phone_number) {
+      console.log('Adding phone_number to body:', context.phone_number);
+      body.phone_number = context.phone_number;
+    }
+    
+    // Include remaining context if needed
+    if (context && Object.keys(context).length > 0) {
+      body.context = context;
+    }
+    
+    console.log('selectMethod final body:', body);
+    return this._post(`/v1/auth/method`, body);
   }
 
   // POST /auth/event
@@ -57,4 +76,4 @@ export class APIClient {
 
 export default APIClient;
 
-
+// EMAIL_OTP_REQUIRED , SMS_OTP_REQUIRED, 

@@ -30,13 +30,27 @@ export function createAuthController(api) {
 
   // Called by the "MFA method select" screen
   async function chooseMethod(methodName, context = {}) {
+    // Special case: If SMS OTP selected and no phone_number provided yet, show phone entry screen directly
+    if (methodName === "sms_otp" && !context.phone_number) {
+      show("PhoneNumberEntry", {
+        session_id,
+        purpose: currentPurpose,
+        method: methodName,
+        onSubmit: ({ phone_number }) => chooseMethod(methodName, { phone_number }),
+      });
+      return;
+    }
+
     show("Loading", { message: `Sending ${methodName} challenge…` });
     try {
+      console.log('chooseMethod called with:', { methodName, context, session_id });
       const resp = await api.selectMethod({ session_id, method: methodName, context });
+      console.log('selectMethod response:', resp);
       currentPurpose = resp.purpose;
       lastMethod = resp.method;
       route(resp);
     } catch (e) {
+      console.error('chooseMethod error:', e);
       show("Error", { detail: errorDetail(e), retry: () => chooseMethod(methodName, context) });
     }
   }

@@ -119,6 +119,7 @@ function getScreenRegistry() {
     Error: renderErrorScreen,
     Completed: renderCompletedScreen,
     MfaMethodSelect: renderMfaMethodSelectScreen,
+    PhoneNumberEntry: renderPhoneNumberEntryScreen,
     OtpEntry: renderOtpEntryScreen,
     ZkpRequest: renderZkpRequestScreen,
     ZkpSubmit: renderZkpSubmitScreen,
@@ -195,6 +196,73 @@ function renderMfaMethodSelectScreen({ session_id: sessionId, purpose = 'mfa', m
 
   // focus first button for accessibility
   queueMicrotask(() => bodyEl.querySelector('.auth-item .auth-btn')?.focus());
+}
+
+function renderPhoneNumberEntryScreen({ session_id: sessionId, purpose, method, error, onSubmit } = {}) {
+  const cardEl = renderCard({ title: 'Enter phone number', icon: '📱', bodyNodes: [] });
+  const bodyEl = cardEl.querySelector('.auth-body');
+
+  const formEl = createEl('form', { novalidate: 'true' });
+  const inputEl = createEl('input', {
+    class: 'auth-input',
+    id: 'phone',
+    name: 'phone',
+    type: 'tel',
+    inputmode: 'tel',
+    placeholder: '+1234567890',
+    autocomplete: 'tel',
+    'aria-describedby': 'phone-hint'
+  });
+
+  const errorEl = createEl('div', { class: 'auth-err', id: 'phone-error' }, error || '');
+  if (!error) errorEl.style.display = 'none';
+
+  formEl.addEventListener('submit', (evt) => {
+    evt.preventDefault();
+    let phone = inputEl.value.trim();
+    console.log('Phone number form submitted (raw):', phone);
+    console.log('onSubmit handler:', onSubmit);
+    
+    // Add + prefix if missing
+    if (phone && !phone.startsWith('+')) {
+      phone = '+' + phone;
+      console.log('Added + prefix to phone:', phone);
+    }
+    
+    if (!phone || phone.length < 11) { // +1234567890 minimum
+      errorEl.textContent = 'Please enter a valid phone number with country code';
+      errorEl.style.display = '';
+      inputEl.focus();
+      return;
+    }
+    errorEl.style.display = 'none';
+    console.log('Calling onSubmit with:', { phone_number: phone });
+    if (onSubmit) {
+      onSubmit({ phone_number: phone });
+    } else {
+      console.error('onSubmit handler is not defined!');
+    }
+  });
+
+  // Append form content to form element
+  formEl.append(
+    createEl('div', { class: 'auth-row' }, [
+      createEl('div', { class: 'auth-hint', id: 'phone-hint' }, 'Enter your phone number to receive a verification code via SMS.')
+    ]),
+    createEl('div', { class: 'auth-row' }, [
+      createEl('label', { class: 'auth-label', for: 'phone', text: 'Phone Number' }),
+      inputEl,
+      errorEl
+    ]),
+    createEl('div', { class: 'auth-actions' }, [
+      createButton('Send Code', { primary: true, type: 'submit' })
+    ])
+  );
+
+  // Append form to body
+  bodyEl.append(formEl);
+
+  queueMicrotask(() => inputEl.focus());
 }
 
 function renderOtpEntryScreen({ session_id: sessionId, purpose, method, masked_destination: maskedDestination = '', codeLength = 6, error, onSubmit, onResend } = {}) {
